@@ -1,0 +1,229 @@
+%% =====================================================================
+%%  ИС «Санаторно-курортный комплекс» — ER-модель (Mermaid)
+%%  Файл: diagrams/er.mmd
+%%
+%%  Соответствует sql/01_schema.sql. Растровая версия для пояснительной
+%%  записки: diagrams/er.png (генерируется scripts/render_er.py).
+%%  Обозначения: PK — первичный ключ, FK — внешний ключ, UK — уникальный.
+%% =====================================================================
+erDiagram
+    roles ||--o{ users : "role_id"
+    users ||--o{ user_documents : "user_id"
+    users ||--o{ sessions : "user_id"
+    users ||--|| health_profiles : "client_id"
+    users ||--o{ bookings : "client_id"
+    room_categories ||--o{ rooms : "category_id"
+    room_categories ||--o{ room_rates : "category_id"
+    rooms ||--o{ bookings : "room_id"
+    bookings ||--o{ invoices : "booking_id"
+    invoices ||--o{ payments : "invoice_id"
+    invoices ||--o{ invoice_items : "invoice_id"
+    bookings ||--o{ prescriptions : "booking_id"
+    bookings ||--o{ diet_assignments : "booking_id"
+    bookings ||--o{ meal_orders : "booking_id"
+    prescriptions ||--o{ procedure_sessions : "prescription_id"
+    procedures ||--o{ prescriptions : "procedure_id"
+    procedures ||--o{ service_prices : "procedure_id"
+    diets ||--o{ diet_assignments : "diet_id"
+    menu_items ||--o{ meal_orders : "menu_item_id"
+
+    roles {
+        smallint id PK
+        text code UK
+        text name
+    }
+
+    users {
+        uuid id PK
+        smallint role_id FK
+        text employee_scope "reception | medical | catering"
+        bytea email_enc "AES-256-GCM"
+        bytea email_hmac "blind index"
+        bytea phone_enc "AES-256-GCM"
+        bytea full_name_enc "AES-256-GCM"
+        text password_hash "Argon2id"
+        enum status
+    }
+
+    user_documents {
+        uuid id PK
+        uuid user_id FK
+        enum doc_type
+        bytea number_enc "AES-256-GCM"
+        bytea number_hmac "blind index, UK"
+    }
+
+    room_categories {
+        smallint id PK
+        text code UK
+        text name
+        smallint capacity
+    }
+
+    rooms {
+        integer id PK
+        smallint category_id FK
+        text number
+        text building
+        enum status
+    }
+
+    bookings {
+        uuid id PK
+        uuid client_id FK
+        integer room_id FK
+        date check_in
+        date check_out
+        enum status
+        bytea notes_enc "AES-256-GCM"
+    }
+
+    health_profiles {
+        uuid client_id PK
+        bytea blood_type_enc "AES-256-GCM"
+        bytea allergies_enc "AES-256-GCM"
+        bytea chronic_conditions_enc "AES-256-GCM"
+        bytea contraindications_enc "AES-256-GCM"
+    }
+
+    staff_profiles {
+        uuid user_id PK
+        text specialization
+        bytea license_number_enc "AES-256-GCM"
+    }
+
+    procedures {
+        integer id PK
+        text code UK
+        text name
+        text category
+        smallint duration_min
+        bytea contraindications_enc "AES-256-GCM"
+    }
+
+    prescriptions {
+        uuid id PK
+        uuid booking_id FK
+        uuid client_id FK
+        integer procedure_id FK
+        uuid doctor_id FK
+        bytea diagnosis_enc "AES-256-GCM"
+        smallint sessions_planned
+        enum status
+    }
+
+    procedure_sessions {
+        uuid id PK
+        uuid prescription_id FK
+        timestamptz scheduled_at
+        uuid performed_by FK
+        enum status
+        bytea comment_enc "AES-256-GCM"
+    }
+
+    diets {
+        smallint id PK
+        text code UK
+        text name
+    }
+
+    diet_assignments {
+        uuid id PK
+        uuid booking_id FK
+        smallint diet_id FK
+        uuid assigned_by FK
+        date valid_from
+        date valid_to
+    }
+
+    menu_items {
+        integer id PK
+        text name
+        enum meal_type
+        integer calories
+        text_array diet_tags
+    }
+
+    meal_orders {
+        bigint id PK
+        uuid booking_id FK
+        date served_on
+        enum meal_type
+        integer menu_item_id FK
+        smallint portions
+        enum status
+    }
+
+    room_rates {
+        integer id PK
+        smallint category_id FK
+        date season_from
+        date season_to
+        numeric price_per_night
+    }
+
+    service_prices {
+        integer id PK
+        integer procedure_id FK
+        numeric price
+        date valid_from
+    }
+
+    invoices {
+        uuid id PK
+        text number UK
+        uuid booking_id FK
+        uuid client_id FK
+        numeric amount
+        enum status
+    }
+
+    invoice_items {
+        bigint id PK
+        uuid invoice_id FK
+        text item_kind
+        numeric quantity
+        numeric unit_price
+        numeric total
+    }
+
+    payments {
+        uuid id PK
+        uuid invoice_id FK
+        numeric amount
+        enum method
+        enum status
+        bytea pan_token_enc "AES-256-GCM"
+        char pan_last4
+        uuid idempotency_key UK
+    }
+
+    sessions {
+        uuid id PK
+        uuid user_id FK
+        bytea refresh_token_hash
+        bytea csrf_token_hash
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+
+    %% Журналы (связи не показаны: записи ссылаются на сущности логически,
+    %% без внешних ключей — журнал должен переживать удаление объекта)
+    audit_events {
+        bigint id PK
+        timestamptz occurred_at
+        uuid request_id
+        uuid actor_user_id
+        text action
+        text outcome
+        jsonb details
+    }
+
+    pii_access_log {
+        bigint id PK
+        timestamptz occurred_at
+        uuid actor_user_id
+        uuid subject_user_id
+        text object_ref
+        text_array fields
+    }
