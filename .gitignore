@@ -57,6 +57,14 @@ Desktop.ini
 .tmp/
 .tools/
 
+# --- Локальный стенд (кластер PostgreSQL) ---
+.localdb/
+.pgdata*/
+.pgrun/
+.pgappdata/
+.pytmp/
+wheels/
+
 # --- Данные и дампы ---
 *.dump
 *.sql.gz

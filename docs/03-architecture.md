@@ -157,7 +157,8 @@ sequenceDiagram
 
 ```text
 1. Клиент выбирает номер и даты.
-2. Сервис бронирования проверяет доступность (EXCLUDE-ограничение в БД).
+2. Сервис бронирования проверяет доступность; окончательную гарантию даёт
+   триггер `core.tr_bookings_no_overlap` с advisory-блокировкой по номеру.
 3. Создаётся core.bookings (status = awaiting_payment).
 4. Сервис биллинга (пул app_fin) создаёт fin.invoices и fin.invoice_items.
 5. Платёж фиксируется в fin.payments с idempotency_key.

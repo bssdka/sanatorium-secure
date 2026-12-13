@@ -26,8 +26,9 @@ BEGIN;
 -- ---------------------------------------------------------------------
 -- 0. Расширения
 -- ---------------------------------------------------------------------
-CREATE EXTENSION IF NOT EXISTS pgcrypto;    -- gen_random_uuid()
-CREATE EXTENSION IF NOT EXISTS btree_gist;  -- EXCLUDE-ограничение для брони
+-- Расширения не требуются: gen_random_uuid() входит в ядро PostgreSQL
+-- начиная с версии 13, а защита от двойного бронирования реализована
+-- триггером (см. п. 9.5) — это работает на любой сборке PostgreSQL 16.
 
 -- ---------------------------------------------------------------------
 -- 1. Схемы
@@ -183,15 +184,10 @@ CREATE TABLE core.bookings (
     updated_at timestamptz NOT NULL DEFAULT now(),
 
     CONSTRAINT ck_bookings_dates CHECK (check_out > check_in),
-    CONSTRAINT ck_bookings_nights CHECK (check_out - check_in <= 90),
-
-    -- Защита от двойного бронирования на уровне СУБД
-    CONSTRAINT excl_bookings_room_period EXCLUDE USING gist (
-        room_id WITH =,
-        daterange(check_in, check_out, '[)') WITH &&
-    ) WHERE (status IN ('awaiting_payment', 'confirmed', 'checked_in'))
+    CONSTRAINT ck_bookings_nights CHECK (check_out - check_in <= 90)
 );
-COMMENT ON TABLE core.bookings IS 'Брони; пересечение периодов по номеру запрещено EXCLUDE-ограничением';
+COMMENT ON TABLE core.bookings IS
+    'Брони; пересечение периодов по номеру запрещено триггером tr_bookings_no_overlap';
 
 -- ---------------------------------------------------------------------
 -- 4. Схема auth
@@ -575,5 +571,47 @@ CREATE TRIGGER tr_pii_access_immutable
 
 -- 9.4. Автоматическое заполнение audit.pii_access_log при чтении медкарты
 --     (реализуется на уровне приложения; здесь — только структура)
+
+-- 9.5. Защита от двойного бронирования
+--     Advisory-блокировка по номеру сериализует конкурирующие транзакции,
+--     поэтому проверка корректна и при одновременном создании двух броней.
+CREATE OR REPLACE FUNCTION core.trg_bookings_no_overlap()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_busy_range daterange;
+BEGIN
+    -- проверяем только «живые» статусы
+    IF NEW.status NOT IN ('awaiting_payment', 'confirmed', 'checked_in') THEN
+        RETURN NEW;
+    END IF;
+
+    -- сериализация по конкретному номеру на время транзакции
+    PERFORM pg_advisory_xact_lock(hashtextextended('booking:room:' || NEW.room_id::text, 0));
+
+    SELECT daterange(b.check_in, b.check_out, '[)')
+      INTO v_busy_range
+      FROM core.bookings b
+     WHERE b.room_id = NEW.room_id
+       AND b.id <> NEW.id
+       AND b.status IN ('awaiting_payment', 'confirmed', 'checked_in')
+       AND daterange(b.check_in, b.check_out, '[)')
+           && daterange(NEW.check_in, NEW.check_out, '[)')
+     LIMIT 1;
+
+    IF v_busy_range IS NOT NULL THEN
+        RAISE EXCEPTION
+            'номер % уже забронирован на пересекающийся период %', NEW.room_id, v_busy_range
+            USING ERRCODE = 'exclusion_violation';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tr_bookings_no_overlap
+    BEFORE INSERT OR UPDATE OF room_id, check_in, check_out, status ON core.bookings
+    FOR EACH ROW EXECUTE FUNCTION core.trg_bookings_no_overlap();
 
 COMMIT;
