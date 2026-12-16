@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import AuthContext, current_user, require_csrf
 from app.core.config import get_settings
+from app.core.security.audit import log_event
 from app.core.security.keys import blind_index, password_pepper, pii_cipher
 from app.core.security.passwords import hash_password, verify_password
 from app.core.security.sessions import revoke, start_session
@@ -21,6 +22,16 @@ from app.schemas.auth import AuthResponse, LoginRequest, RegisterRequest, UserOu
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 settings = get_settings()
+
+_DUMMY_HASH: str | None = None
+
+
+def _dummy_hash() -> str:
+    """Хеш-заглушка: проверка пароля для несуществующего e-mail идёт столько же времени."""
+    global _DUMMY_HASH
+    if _DUMMY_HASH is None:
+        _DUMMY_HASH = hash_password("unused-password-for-timing", password_pepper())
+    return _DUMMY_HASH
 
 
 def _client_ip(request: Request) -> str:
@@ -65,7 +76,9 @@ def _log_attempt(db: Session, email_hmac: bytes, request: Request, success: bool
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> UserOut:
+def register(
+    payload: RegisterRequest, request: Request, db: Session = Depends(get_db)
+) -> UserOut:
     idx = blind_index()
     email_hmac = idx(payload.email)
 
@@ -97,6 +110,17 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> UserOut
     db.add(user)
     db.commit()
     db.refresh(user)
+    log_event(
+        db,
+        action="auth.register",
+        actor_user_id=user.id,
+        actor_role=user.role.code,
+        entity_schema="core",
+        entity_table="users",
+        entity_id=str(user.id),
+        ip=_client_ip(request),
+    )
+    db.commit()
     return _profile(user)
 
 
@@ -113,11 +137,20 @@ def login(
 
     if user is not None and user.locked_until is not None and user.locked_until > now:
         _log_attempt(db, email_hmac, request, False)
+        log_event(
+            db,
+            action="auth.login",
+            outcome="denied",
+            actor_user_id=user.id,
+            actor_role=user.role.code,
+            ip=_client_ip(request),
+            details={"reason": "locked"},
+        )
+        db.commit()
         raise HTTPException(status.HTTP_423_LOCKED, "account temporarily locked")
 
-    valid = user is not None and verify_password(
-        payload.password, user.password_hash, password_pepper()
-    )
+    stored_hash = user.password_hash if user is not None else _dummy_hash()
+    valid = verify_password(payload.password, stored_hash, password_pepper()) and user is not None
     _log_attempt(db, email_hmac, request, valid)
 
     if not valid:
@@ -125,12 +158,27 @@ def login(
             user.failed_login_count += 1
             if user.failed_login_count >= settings.login_max_attempts:
                 user.locked_until = now + timedelta(minutes=settings.login_lock_minutes)
-            db.commit()
+        log_event(
+            db,
+            action="auth.login",
+            outcome="denied",
+            actor_user_id=user.id if user is not None else None,
+            actor_role=user.role.code if user is not None else None,
+            ip=_client_ip(request),
+            details={"reason": "invalid_credentials"},
+        )
+        db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid credentials")
 
     user.failed_login_count = 0
     user.locked_until = None
-    db.commit()
+    log_event(
+        db,
+        action="auth.login",
+        actor_user_id=user.id,
+        actor_role=user.role.code,
+        ip=_client_ip(request),
+    )
 
     token, csrf, _ = start_session(
         db, user.id, _client_ip(request), request.headers.get("user-agent")
@@ -149,6 +197,12 @@ def login(
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(ctx: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)) -> Response:
+    log_event(
+        db,
+        action="auth.logout",
+        actor_user_id=ctx.user.id,
+        actor_role=ctx.user.role.code,
+    )
     revoke(db, ctx.session, "user logout")
     result = Response(status_code=status.HTTP_204_NO_CONTENT)
     result.delete_cookie(settings.session_cookie_name, path="/")

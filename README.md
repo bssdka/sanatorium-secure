@@ -136,6 +136,9 @@ Copy-Item .env.example .env
 Аутентификация: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`,
 `POST /api/v1/auth/logout` (требует заголовок `X-CSRF-Token`), `GET /api/v1/auth/me`.
 
+Брони: `GET /api/v1/bookings`, `POST /api/v1/bookings`, `GET|PATCH /api/v1/bookings/{id}`,
+`POST /api/v1/bookings/{id}/cancel`. Клиент видит только свои брони, сотрудник ресепшн — все.
+
 Остановка: `.\scripts\local_db.ps1 stop`.
 
 ## 9. Статус проверки

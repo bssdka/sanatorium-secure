@@ -1,5 +1,6 @@
 """Зависимости FastAPI: текущий пользователь, CSRF, проверка ролей."""
 
+import ipaddress
 from dataclasses import dataclass
 
 from fastapi import Depends, HTTPException, Request, status
@@ -12,6 +13,15 @@ from app.models.session import UserSession
 from app.models.user import User, UserStatus
 
 settings = get_settings()
+
+
+def client_ip(request: Request) -> str | None:
+    """IP клиента или None, если адрес не определить."""
+    host = request.client.host if request.client else ""
+    try:
+        return str(ipaddress.ip_address(host))
+    except ValueError:
+        return None
 
 
 @dataclass(slots=True)
