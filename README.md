@@ -139,6 +139,19 @@ Copy-Item .env.example .env
 Брони: `GET /api/v1/bookings`, `POST /api/v1/bookings`, `GET|PATCH /api/v1/bookings/{id}`,
 `POST /api/v1/bookings/{id}/cancel`. Клиент видит только свои брони, сотрудник ресепшн — все.
 
+Процедуры: `GET /api/v1/procedures`, `GET|POST /api/v1/prescriptions`,
+`POST /api/v1/procedure-sessions/{id}/complete` (медперсонал).
+
+Питание: `GET /api/v1/diets`, `GET /api/v1/menu-items`, `GET|POST /api/v1/diet-assignments`,
+`GET|POST /api/v1/meal-orders`, `POST /api/v1/meal-orders/{id}/serve` (сотрудник питания).
+
+Демо-данные (5 учётных записей, пароль `Demo12345!` — client@example.com,
+reception@example.com, doctor@example.com, catering@example.com, admin@example.com):
+
+```powershell
+.\.venv\Scripts\python scripts\seed_demo.py
+```
+
 Остановка: `.\scripts\local_db.ps1 stop`.
 
 ## 9. Статус проверки

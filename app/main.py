@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api.routes import auth, bookings
+from app.api.routes import auth, bookings, medical, nutrition
 from app.core.config import get_settings
 from app.db.session import get_db
 
@@ -19,6 +19,8 @@ app = FastAPI(
 
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(bookings.router, prefix="/api/v1")
+app.include_router(medical.router, prefix="/api/v1")
+app.include_router(nutrition.router, prefix="/api/v1")
 
 
 @app.get("/healthz", tags=["service"], summary="Проверка работоспособности")
