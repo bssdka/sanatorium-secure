@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Питание{% endblock %}
+{% block content %}
+<h1>Питание</h1>
+
+{% if is_doctor %}
+<form method="post" action="/nutrition/diet" class="panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="fields">
+    <label>Бронь
+      <select name="booking_id" required>
+        {% for b in bookings %}<option value="{{ b.id }}">{{ b.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Диета
+      <select name="diet_id" required>
+        {% for d in diets %}<option value="{{ d.id }}">{{ d.code }} — {{ d.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>С даты <input type="date" name="valid_from"></label>
+    <label>По дату <input type="date" name="valid_to"></label>
+    <label>Примечание <input type="text" name="notes" maxlength="500"></label>
+  </div>
+  <button class="btn" type="submit">Назначить диету</button>
+</form>
+{% endif %}
+
+{% if is_catering %}
+<form method="post" action="/nutrition/order" class="panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="fields">
+    <label>Бронь
+      <select name="booking_id" required>
+        {% for b in bookings %}<option value="{{ b.id }}">{{ b.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Дата <input type="date" name="served_on" required></label>
+    <label>Приём пищи
+      <select name="meal_type" required>
+        <option value="breakfast">Завтрак</option>
+        <option value="lunch">Обед</option>
+        <option value="afternoon_snack">Полдник</option>
+        <option value="dinner">Ужин</option>
+      </select>
+    </label>
+    <label>Блюдо
+      <select name="menu_item_id" required>
+        {% for m in menu %}<option value="{{ m.id }}">{{ m.name }} ({{ m.meal_type }})</option>{% endfor %}
+      </select>
+    </label>
+    <label>Порций <input type="number" name="portions" value="1" min="1" max="10"></label>
+  </div>
+  <button class="btn" type="submit">Создать заказ</button>
+</form>
+{% endif %}
+
+<h2>Назначенные диеты</h2>
+{% if assignments %}
+<table class="grid">
+  <thead><tr><th>Диета</th><th>Бронь</th><th>Период</th><th>Примечание</th></tr></thead>
+  <tbody>
+    {% for a in assignments %}
+    <tr>
+      <td>{{ a.diet_code }} — {{ a.diet_name }}</td>
+      <td class="mono">{{ a.booking }}</td>
+      <td>{{ a.valid_from }} — {{ a.valid_to or '—' }}</td>
+      <td>{{ a.notes or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Диеты не назначены.</p>
+{% endif %}
+
+<h2>Заказы питания</h2>
+{% if orders %}
+<table class="grid">
+  <thead><tr><th>Дата</th><th>Приём пищи</th><th>Блюдо</th><th>Порций</th><th>Статус</th>{% if is_catering %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+    {% for o in orders %}
+    <tr>
+      <td>{{ o.served_on }}</td>
+      <td>{{ o.meal_type }}</td>
+      <td>{{ o.menu }}</td>
+      <td>{{ o.portions }}</td>
+      <td>{{ o.status }}</td>
+      {% if is_catering %}
+      <td>
+        {% if o.status_code == 'planned' %}
+        <form method="post" action="/nutrition/orders/{{ o.id }}/serve">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-small" type="submit">Выдано</button>
+        </form>
+        {% endif %}
+      </td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Заказов пока нет.</p>
+{% endif %}
+
+<h2>Справочник диет</h2>
+<ul class="plain">
+  {% for d in diets %}<li><strong>{{ d.code }}</strong> — {{ d.name }}</li>{% endfor %}
+</ul>
+
+<h2>Меню</h2>
+<table class="grid">
+  <thead><tr><th>Блюдо</th><th>Приём пищи</th><th>Ккал</th><th>Диеты</th></tr></thead>
+  <tbody>
+    {% for m in menu %}
+    <tr><td>{{ m.name }}</td><td>{{ m.meal_type }}</td><td>{{ m.calories or '—' }}</td><td>{{ m.tags or '—' }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

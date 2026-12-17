@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Личный кабинет{% endblock %}
+{% block content %}
+<h1>Личный кабинет</h1>
+<p>{{ user_name }}, вы вошли как {{ role_label }}.</p>
+
+<div class="stats">
+  {% for s in stats %}
+  <a class="stat" href="{{ s.href }}">
+    <span class="stat-value">{{ s.value }}</span>
+    <span class="stat-title">{{ s.title }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<p class="hint">Доступные разделы: <a href="/bookings">брони</a>,
+<a href="/prescriptions">процедуры</a>, <a href="/nutrition">питание</a>.</p>
+{% endblock %}

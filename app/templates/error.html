@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Ошибка{% endblock %}
+{% block content %}
+<h1>Доступ запрещён</h1>
+<p>{{ error or 'У вас нет прав на этот раздел.' }}</p>
+<p><a href="/dashboard">Вернуться в личный кабинет</a></p>
+{% endblock %}

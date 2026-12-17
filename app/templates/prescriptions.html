@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Процедуры{% endblock %}
+{% block content %}
+<h1>Назначение процедур</h1>
+
+{% if can_create %}
+<form method="post" action="/prescriptions" class="panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="fields">
+    <label>Бронь
+      <select name="booking_id" required>
+        {% for b in bookings %}<option value="{{ b.id }}">{{ b.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Процедура
+      <select name="procedure_id" required>
+        {% for p in procedures %}<option value="{{ p.id }}">{{ p.name }} ({{ p.duration_min }} мин)</option>{% endfor %}
+      </select>
+    </label>
+    <label>Сеансов <input type="number" name="sessions_planned" value="5" min="1" max="60"></label>
+    <label>Кабинет <input type="text" name="cabinet" maxlength="50" placeholder="Кабинет 204"></label>
+    <label>Диагноз <input type="text" name="diagnosis" maxlength="500"></label>
+    <label>Примечание <input type="text" name="notes" maxlength="500"></label>
+  </div>
+  <button class="btn" type="submit">Назначить</button>
+</form>
+{% endif %}
+
+{% for p in rows %}
+<div class="card">
+  <div class="card-head">
+    <strong>{{ p.procedure }}</strong>
+    <span class="tag">{{ p.status }}</span>
+    <span class="muted">{{ p.category }} · клиент <span class="mono">{{ p.client }}</span></span>
+  </div>
+  <p class="muted">Период: {{ p.valid_from }} — {{ p.valid_to or '—' }} · сеансов: {{ p.done }} из {{ p.planned }}
+    {% if p.diagnosis %}· диагноз: {{ p.diagnosis }}{% endif %}</p>
+  <table class="grid grid-small">
+    <thead><tr><th>Дата и время</th><th>Кабинет</th><th>Статус</th><th></th></tr></thead>
+    <tbody>
+      {% for s in p.sessions %}
+      <tr>
+        <td>{{ s.when }}</td>
+        <td>{{ s.cabinet }}</td>
+        <td>{{ s.status }}</td>
+        <td>
+          {% if s.can_complete %}
+          <form method="post" action="/procedure-sessions/{{ s.id }}/complete">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-small" type="submit">Выполнено</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Назначений пока нет.</p>
+{% endfor %}
+{% endblock %}

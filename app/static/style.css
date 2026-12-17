@@ -1,0 +1,73 @@
+/* Простые стили учебного стенда: без фреймворков и анимаций */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #1f2328;
+  background: #fff;
+}
+
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+
+.topbar { border-bottom: 1px solid #c8ccd1; background: #f6f7f8; }
+.topbar-inner { display: flex; align-items: center; gap: 20px; min-height: 52px; flex-wrap: wrap; }
+.brand { font-weight: 600; color: #1f2328; text-decoration: none; }
+.nav { display: flex; gap: 14px; flex-wrap: wrap; }
+.nav a { color: #1f4e79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.userbox { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #57606a; }
+.userbox form { margin: 0; }
+
+main.wrap { padding-top: 20px; padding-bottom: 40px; }
+
+h1 { font-size: 24px; margin: 8px 0 16px; font-weight: 600; }
+h2 { font-size: 18px; margin: 28px 0 10px; font-weight: 600; }
+
+.grid { width: 100%; border-collapse: collapse; margin: 10px 0 20px; font-size: 14px; }
+.grid th, .grid td { border: 1px solid #c8ccd1; padding: 6px 8px; text-align: left; vertical-align: top; }
+.grid th { background: #f0f2f4; font-weight: 600; }
+.grid-small { font-size: 13px; }
+
+.mono { font-family: Consolas, "Courier New", monospace; font-size: 12px; }
+.muted { color: #57606a; font-size: 13px; }
+
+.btn {
+  font: inherit;
+  padding: 6px 14px;
+  border: 1px solid #1f4e79;
+  background: #1f4e79;
+  color: #fff;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.btn:hover { background: #173d60; }
+.btn-small { padding: 3px 8px; font-size: 12px; }
+
+.panel { border: 1px solid #c8ccd1; padding: 14px 16px; margin: 0 0 20px; background: #fafbfc; }
+.fields { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 10px; }
+.fields label { display: flex; flex-direction: column; font-size: 13px; color: #57606a; gap: 4px; }
+.fields input, .fields select { font: inherit; padding: 4px 6px; border: 1px solid #c8ccd1; background: #fff; }
+
+.form { max-width: 340px; display: flex; flex-direction: column; gap: 12px; }
+.form label { display: flex; flex-direction: column; font-size: 13px; color: #57606a; gap: 4px; }
+.form input { font: inherit; padding: 6px 8px; border: 1px solid #c8ccd1; }
+
+.card { border: 1px solid #c8ccd1; padding: 10px 14px; margin-bottom: 14px; }
+.card-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.tag { font-size: 12px; border: 1px solid #c8ccd1; padding: 1px 6px; border-radius: 2px; background: #f6f7f8; }
+
+.stats { display: flex; gap: 14px; flex-wrap: wrap; margin: 16px 0; }
+.stat { display: flex; flex-direction: column; border: 1px solid #c8ccd1; padding: 12px 18px; min-width: 150px; text-decoration: none; color: #1f2328; }
+.stat-value { font-size: 26px; font-weight: 600; }
+.stat-title { font-size: 13px; color: #57606a; }
+
+.flash { border: 1px solid #2e7d32; background: #eef6ee; padding: 8px 12px; margin: 0 0 14px; font-size: 14px; }
+.flash-error { border-color: #b23a48; background: #fbeeee; }
+
+.hint { font-size: 13px; color: #57606a; }
+.plain { margin: 6px 0 16px; padding-left: 18px; font-size: 14px; }
+.footer { border-top: 1px solid #c8ccd1; padding-top: 10px; font-size: 12px; color: #8a94a0; }

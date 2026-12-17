@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Бронирования{% endblock %}
+{% block content %}
+<h1>Бронирования</h1>
+
+{% if can_create %}
+<form method="post" action="/bookings" class="panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="fields">
+    <label>Номер
+      <select name="room_id" required>
+        {% for r in rooms %}
+        <option value="{{ r.room_id }}">{{ r.room_id }} — {{ r.category_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Заезд <input type="date" name="check_in" required></label>
+    <label>Выезд <input type="date" name="check_out" required></label>
+    <label>Взрослых <input type="number" name="adults" value="1" min="1" max="6"></label>
+    <label>Детей <input type="number" name="children" value="0" min="0" max="6"></label>
+    <label>Примечание <input type="text" name="notes" maxlength="500"></label>
+  </div>
+  <button class="btn" type="submit">Забронировать</button>
+</form>
+{% endif %}
+
+<table class="grid">
+  <thead>
+    <tr>
+      <th>Номер</th><th>Категория</th><th>Заезд</th><th>Выезд</th><th>Ночей</th>
+      <th>Статус</th><th>Стоимость</th><th>Примечание</th><th>Клиент</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for b in rows %}
+    <tr>
+      <td>{{ b.room }}</td>
+      <td>{{ b.category }}</td>
+      <td>{{ b.check_in }}</td>
+      <td>{{ b.check_out }}</td>
+      <td>{{ b.nights }}</td>
+      <td>{{ b.status }}</td>
+      <td>{{ b.price }}</td>
+      <td>{{ b.notes or '—' }}</td>
+      <td class="mono">{{ b.client }}</td>
+      <td>
+        {% if b.can_cancel %}
+        <form method="post" action="/bookings/{{ b.id }}/cancel">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-small" type="submit">Отменить</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="10">Броней пока нет.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

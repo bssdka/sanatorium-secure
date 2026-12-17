@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Журнал аудита{% endblock %}
+{% block content %}
+<h1>Журнал событий</h1>
+<p class="muted">Последние 100 записей. Журнал доступен только администратору и не изменяется.</p>
+
+<table class="grid">
+  <thead><tr><th>Время</th><th>Роль</th><th>Действие</th><th>Объект</th><th>Результат</th></tr></thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.time }}</td>
+      <td>{{ r.role or '—' }}</td>
+      <td><span class="mono">{{ r.action }}</span></td>
+      <td>{{ r.entity or '—' }}</td>
+      <td>{{ r.outcome }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5">Записей нет.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

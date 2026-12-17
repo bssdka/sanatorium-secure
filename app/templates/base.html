@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Санаторно-курортный комплекс{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/">Санаторно-курортный комплекс</a>
+    {% if user %}
+    <nav class="nav">
+      <a href="/dashboard">Кабинет</a>
+      <a href="/bookings">Брони</a>
+      <a href="/prescriptions">Процедуры</a>
+      <a href="/nutrition">Питание</a>
+      {% if user.role.code == 'admin' %}<a href="/audit">Журнал</a>{% endif %}
+    </nav>
+    <div class="userbox">
+      <span class="who">{{ user_name }} · {{ role_label }}</span>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-small" type="submit">Выйти</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</header>
+
+<main class="wrap">
+  {% if message %}<p class="flash">{{ message }}</p>{% endif %}
+  {% if error %}<p class="flash flash-error">{{ error }}</p>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="wrap footer">Учебный стенд · 2026</footer>
+</body>
+</html>

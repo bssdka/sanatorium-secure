@@ -133,6 +133,9 @@ Copy-Item .env.example .env
 Проверка: `http://127.0.0.1:8000/healthz` — состояние приложения и версия СУБД,
 `http://127.0.0.1:8000/api/v1/rooms` — номерной фонд (40 записей).
 
+Веб-интерфейс: `http://127.0.0.1:8000/login` — серверные страницы на Jinja2
+(вход, личный кабинет, брони, процедуры, питание, журнал аудита).
+
 Аутентификация: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`,
 `POST /api/v1/auth/logout` (требует заголовок `X-CSRF-Token`), `GET /api/v1/auth/me`.
 
