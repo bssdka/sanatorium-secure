@@ -130,6 +130,11 @@ sanatorium-secure/
 .\.venv\Scripts\python.exe scripts\dev.py demo
 ```
 
+То же самое делает двойной щелчок по `start_demo.bat` в корне проекта.
+Окно консоли нужно оставить открытым; после строки
+`Uvicorn running on http://127.0.0.1:8000` открыть в браузере
+`http://127.0.0.1:8000/login`.
+
 Остальные команды: `dev.py start | stop | status`.
 Скрипт написан на Python и не зависит от политики запуска PowerShell
 (прежний `local_db.ps1` мог блокироваться политикой «RemoteSigned»).

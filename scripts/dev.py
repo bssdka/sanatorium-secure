@@ -155,8 +155,23 @@ def demo() -> None:
     seed()
     env = os.environ.copy()
     env["PYTHONUTF8"] = "1"
-    print("\nСайт: http://127.0.0.1:8000/login   (Ctrl+C — остановить)\n")
-    subprocess.run([sys.executable, "-m", "uvicorn", "app.main:app", "--reload"], cwd=str(ROOT), env=env)
+
+    with socket.socket() as sock:
+        sock.settimeout(0.5)
+        busy = sock.connect_ex(("127.0.0.1", 8000)) == 0
+    if busy:
+        print("Порт 8000 уже занят. Скорее всего, сайт уже запущен в другом окне —")
+        print("откройте http://127.0.0.1:8000/login или закройте старое окно и повторите.")
+        return
+
+    print("\nСервер запускается. Не закрывайте это окно, пока пользуетесь сайтом.")
+    print("Откройте в браузере: http://127.0.0.1:8000/login")
+    print("Остановить сайт: Ctrl+C\n")
+    subprocess.run(
+        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"],
+        cwd=str(ROOT),
+        env=env,
+    )
 
 
 def main() -> None:
