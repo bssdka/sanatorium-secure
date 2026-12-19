@@ -30,6 +30,7 @@ ENV/
 
 # --- Тесты и покрытие ---
 .pytest_cache/
+pytest-cache-files-*/
 .coverage
 .coverage.*
 htmlcov/
