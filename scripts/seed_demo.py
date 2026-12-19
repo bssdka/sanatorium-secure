@@ -11,6 +11,9 @@ from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 from sqlalchemy import select  # noqa: E402
 
 from app.core.security.keys import blind_index, password_pepper, pii_cipher  # noqa: E402

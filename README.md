@@ -119,16 +119,20 @@ sanatorium-secure/
 СУБД не требуется.
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\pip install -r requirements-dev.txt
-Copy-Item .env.example .env
-
-.\scripts\local_db.ps1 init      # кластер + БД + схема + справочники
-.\scripts\local_db.ps1 start     # запуск сервера на 127.0.0.1:5433
-.\scripts\local_db.ps1 status
-
-.\.venv\Scripts\python -m uvicorn app.main:app --reload
+.\.venv\Scripts\python.exe scripts\dev.py init    # кластер + БД + схема + справочники
+.\.venv\Scripts\python.exe scripts\dev.py seed    # демо-данные
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
+
+Или одной командой — инициализация, демо-данные и запуск сайта:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\dev.py demo
+```
+
+Остальные команды: `dev.py start | stop | status`.
+Скрипт написан на Python и не зависит от политики запуска PowerShell
+(прежний `local_db.ps1` мог блокироваться политикой «RemoteSigned»).
 
 Проверка: `http://127.0.0.1:8000/healthz` — состояние приложения и версия СУБД,
 `http://127.0.0.1:8000/api/v1/rooms` — номерной фонд (40 записей).
