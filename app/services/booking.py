@@ -140,6 +140,10 @@ def create_booking(db: Session, user: User, data) -> Booking:
         db.rollback()
         raise BookingError("room is already booked for the selected dates", 409) from exc
     db.refresh(booking)
+
+    from app.services import billing
+
+    billing.create_invoice_for_booking(db, booking)
     return booking
 
 
@@ -187,6 +191,13 @@ def cancel_booking(db: Session, user: User, booking_id: UUID) -> Booking:
     if booking.status not in EDITABLE:
         raise BookingError("booking cannot be cancelled in its current status", 409)
     booking.status = BookingStatus.CANCELLED
+
+    from app.models.finance import Invoice, InvoiceStatus
+
+    invoice = db.scalar(select(Invoice).where(Invoice.booking_id == booking.id))
+    if invoice is not None and invoice.status == InvoiceStatus.ISSUED:
+        invoice.status = InvoiceStatus.CANCELLED
+
     db.commit()
     db.refresh(booking)
     return booking

@@ -19,10 +19,12 @@ from app.core.security.passwords import hash_password, verify_password
 from app.core.security.sessions import check_csrf, find_session, revoke, start_session, touch
 from app.db.session import get_db
 from app.models.booking import Booking
+from app.models.finance import Invoice
 from app.models.user import Role, User, UserStatus
 from app.schemas.booking import BookingCreate
 from app.schemas.medical import DietAssignmentCreate, MealOrderCreate, PrescriptionCreate
 from app.services import booking as booking_svc
+from app.services import billing as billing_svc
 from app.services import catering as catering_svc
 from app.services import medical as medical_svc
 
@@ -65,10 +67,19 @@ MEAL_LABELS = {
     "dinner": "Ужин",
 }
 ORDER_STATUS = {"planned": "Запланирован", "served": "Выдан", "cancelled": "Отменён"}
+INVOICE_STATUS = {
+    "issued": "Выставлен",
+    "partially_paid": "Частично оплачен",
+    "paid": "Оплачен",
+    "overdue": "Просрочен",
+    "cancelled": "Отменён",
+    "refunded": "Возврат",
+}
 
 FLASH = {
     "booking_created": "Бронь создана.",
     "booking_cancelled": "Бронь отменена.",
+    "invoice_paid": "Счёт оплачен, бронь подтверждена.",
     "prescription_created": "Назначение создано.",
     "session_done": "Сеанс отмечен выполненным.",
     "diet_assigned": "Диета назначена.",
@@ -385,9 +396,16 @@ def bookings_page(request: Request, db: Session = Depends(get_db)):
     if user.role.code == "admin":
         return _deny(request, ctx, "Раздел недоступен администратору")
 
+    items = booking_svc.list_bookings(db, user, limit=100)
+    invoices = {}
+    if items:
+        stmt = select(Invoice).where(Invoice.booking_id.in_([b.id for b in items]))
+        invoices = {str(inv.booking_id): inv for inv in db.scalars(stmt)}
+
     rows = []
-    for b in booking_svc.list_bookings(db, user, limit=100):
+    for b in items:
         price = booking_svc.estimate_price(db, b.room_id, b.check_in, b.check_out)
+        inv = invoices.get(str(b.id))
         rows.append(
             {
                 "id": str(b.id),
@@ -401,6 +419,10 @@ def bookings_page(request: Request, db: Session = Depends(get_db)):
                 "client": str(b.client_id)[:8],
                 "notes": booking_svc.decrypt_notes(b) or "",
                 "can_cancel": b.status.value in ("draft", "awaiting_payment", "confirmed"),
+                "invoice_number": inv.number if inv else "—",
+                "invoice_status": INVOICE_STATUS.get(inv.status.value, inv.status.value) if inv else "—",
+                "invoice_id": str(inv.id) if inv else "",
+                "can_pay": inv is not None and inv.status.value == "issued",
             }
         )
 
@@ -494,6 +516,37 @@ def bookings_cancel(
     )
     db.commit()
     return RedirectResponse("/bookings?msg=booking_cancelled", status_code=303)
+
+
+@router.post("/invoices/{invoice_id}/pay")
+def invoice_pay(
+    invoice_id: UUID,
+    request: Request,
+    csrf_token: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    ctx = _ctx(request, db)
+    if ctx is None:
+        return RedirectResponse("/login", status_code=303)
+    if not check_csrf(ctx.session, csrf_token):
+        return _deny(request, ctx, "Неверный CSRF-токен")
+    try:
+        invoice = billing_svc.pay_invoice(db, ctx.user, invoice_id)
+    except billing_svc.BillingError as exc:
+        return _redirect_error("/bookings", exc.message)
+
+    log_event(
+        db,
+        action="invoice.paid",
+        actor_user_id=ctx.user.id,
+        actor_role=ctx.user.role.code,
+        entity_schema="fin",
+        entity_table="invoices",
+        entity_id=str(invoice.id),
+        ip=client_ip(request),
+    )
+    db.commit()
+    return RedirectResponse("/bookings?msg=invoice_paid", status_code=303)
 
 
 # ---------------------------------------------------------------------

@@ -17,6 +17,7 @@ from app.core.security.keys import blind_index, password_pepper, pii_cipher  # n
 from app.core.security.passwords import hash_password  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from app.models.booking import Booking  # noqa: E402
+from app.models.finance import Invoice  # noqa: E402
 from app.models.user import Role, User, UserStatus  # noqa: E402
 from app.schemas.booking import BookingCreate  # noqa: E402
 from app.schemas.medical import (  # noqa: E402
@@ -25,6 +26,7 @@ from app.schemas.medical import (  # noqa: E402
     PrescriptionCreate,
 )
 from app.services import booking as booking_svc  # noqa: E402
+from app.services import billing as billing_svc  # noqa: E402
 from app.services import catering as catering_svc  # noqa: E402
 from app.services import medical as medical_svc  # noqa: E402
 
@@ -91,6 +93,10 @@ def main() -> None:
             BookingCreate(room_id=12, check_in=date(2027, 1, 10), check_out=date(2027, 1, 17), adults=1),
         )
         print(f"Брони: {first.id} (комн. 1), {second.id} (комн. 12)")
+
+        invoice = db.scalar(select(Invoice).where(Invoice.booking_id == first.id))
+        billing_svc.pay_invoice(db, client, invoice.id)
+        print(f"Счёт {invoice.number} оплачен — бронь подтверждена")
 
         veins = medical_svc.create_prescription(
             db,

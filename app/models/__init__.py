@@ -1,5 +1,6 @@
 from app.models.booking import Booking, BookingStatus, Room, RoomCategory, RoomStatus
 from app.models.catering import MealOrder, MealType, MenuItem, OrderStatus
+from app.models.finance import Invoice, InvoiceItem, InvoiceStatus, Payment, PaymentMethod, PaymentStatus
 from app.models.medical import (
     Diet,
     DietAssignment,
@@ -17,11 +18,17 @@ __all__ = [
     "BookingStatus",
     "Diet",
     "DietAssignment",
+    "Invoice",
+    "InvoiceItem",
+    "InvoiceStatus",
     "LoginAttempt",
     "MealOrder",
     "MealType",
     "MenuItem",
     "OrderStatus",
+    "Payment",
+    "PaymentMethod",
+    "PaymentStatus",
     "Prescription",
     "PrescriptionStatus",
     "Procedure",

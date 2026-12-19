@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api.routes import auth, bookings, medical, nutrition
+from app.api.routes import auth, billing, bookings, medical, nutrition
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.web.routes import router as web_router
@@ -25,6 +25,7 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(billing.router, prefix="/api/v1")
 app.include_router(bookings.router, prefix="/api/v1")
 app.include_router(medical.router, prefix="/api/v1")
 app.include_router(nutrition.router, prefix="/api/v1")

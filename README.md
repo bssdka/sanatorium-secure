@@ -148,6 +148,12 @@ Copy-Item .env.example .env
 Питание: `GET /api/v1/diets`, `GET /api/v1/menu-items`, `GET|POST /api/v1/diet-assignments`,
 `GET|POST /api/v1/meal-orders`, `POST /api/v1/meal-orders/{id}/serve` (сотрудник питания).
 
+Оплата (демо-шлюз): `GET /api/v1/invoices`, `POST /api/v1/invoices/{id}/pay`.
+Счёт создаётся автоматически при бронировании; после оплаты бронь переходит в `confirmed`.
+В веб-интерфейсе — колонка «Счёт» с кнопкой «Оплатить».
+
+Тесты: `.\.venv\Scripts\python -m pytest -q tests` (9 модульных тестов).
+
 Демо-данные (5 учётных записей, пароль `Demo12345!` — client@example.com,
 reception@example.com, doctor@example.com, catering@example.com, admin@example.com):
 
